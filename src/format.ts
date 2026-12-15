@@ -3,7 +3,9 @@ import type { Item } from './types'
 const money = new Map<string, Intl.NumberFormat>()
 
 export function hasPrice(item: Item): boolean {
-  return !item.hidePrice && (item.status !== 'example' || !!item.priceNote)
+  if (item.hidePrice) return false
+  if (item.priceNote) return true
+  return item.status === 'free' || (item.status !== 'example' && !!item.price)
 }
 
 export function formatPrice(item: Item): string {
@@ -30,12 +32,19 @@ export const TYPE_LABEL: Record<Item['type'], string> = {
   book: 'Печатная книга',
   ebook: 'Электронная книга',
   onlinelesson: 'Онлайн-курс',
+  yarn: 'Пряжа',
 }
 
 export function excerpt(text: string, max = 140): string {
   const flat = text.replace(/\s+/g, ' ').trim()
   if (flat.length <= max) return flat
   return flat.slice(0, flat.lastIndexOf(' ', max)).replace(/[,.;:!—–-]+$/, '') + '…'
+}
+
+export function colorsLabel(n: number): string {
+  const m10 = n % 10, m100 = n % 100
+  const word = m10 === 1 && m100 !== 11 ? 'цвет' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'цвета' : 'цветов'
+  return `${n} ${word}`
 }
 
 export function assetUrl(src: string): string {

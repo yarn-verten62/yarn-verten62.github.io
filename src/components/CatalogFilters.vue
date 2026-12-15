@@ -52,7 +52,7 @@ const total = () => Object.entries(props.counts).reduce((n, [k, v]) => (k.starts
         <button
           type="button"
           class="tabs__btn btn-reset"
-          :class="{ tabs__btn_active: !section && !query, 'is-hidden': VISIBLE_SECTIONS.length > 0 }"
+          :class="{ tabs__btn_active: !section && !query, 'is-hidden': VISIBLE_SECTIONS.length === 1 }"
           :aria-pressed="!section && !query"
           @click="emit('section', null)"
         >

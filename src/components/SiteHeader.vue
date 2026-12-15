@@ -87,7 +87,7 @@ function pick(slug: string | null) {
 .nav {
   flex: 1;
 
-  &__list { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  &__list { display: flex; align-items: center; gap: 40px; }
 
   &__link {
     position: relative;

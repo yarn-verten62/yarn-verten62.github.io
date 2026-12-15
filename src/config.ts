@@ -7,8 +7,8 @@ export const CONTACTS = {
 }
 
 // Какие разделы показывать. Пустой список — все разделы.
-// Возможные: 'products', 'lessons', 'books', 'ebooks', 'online-lessons'
-export const VISIBLE_SECTIONS: string[] = ['books']
+// Возможные: 'products', 'lessons', 'books', 'ebooks', 'online-lessons', 'yarn'
+export const VISIBLE_SECTIONS: string[] = ['books', 'yarn']
 
 // Скрытые товары (id из таблицы prices.csv)
 export const HIDDEN_ITEMS: string[] = [

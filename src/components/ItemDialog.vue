@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import chevronLeft from '@/assets/icons/chevron-left.svg'
 import chevronRight from '@/assets/icons/chevron-right.svg'
-import { assetUrl, formatPrice, hasPrice, TYPE_LABEL } from '@/format'
+import { assetUrl, colorsLabel, formatPrice, hasPrice, TYPE_LABEL } from '@/format'
 import type { Item, Section } from '@/types'
 
 const props = defineProps<{ item: Item | null; sections: Section[] }>()
@@ -42,7 +42,25 @@ function onClosed() {
   if (props.item) emit('close')
 }
 
-const gallery = computed(() => shown.value?.gallery ?? [])
+// У пряжи после фото мотков идут образцы цветов в наличии
+const swatches = computed(() => (shown.value?.colors ?? []).filter((c) => c.img))
+const gallery = computed(() => [...(shown.value?.gallery ?? []), ...swatches.value.map((c) => c.img!)])
+const photoAlt = computed(() => {
+  const t = shown.value?.title ?? ''
+  const c = swatches.value[index.value - (shown.value?.gallery.length ?? 0)]
+  return c ? `${t}, цвет ${c.code} ${c.name}` : `${t}, фото ${index.value + 1}`
+})
+
+const galleryEl = ref<HTMLElement | null>(null)
+function showColor(code: string) {
+  const i = swatches.value.findIndex((c) => c.code === code)
+  if (i < 0) return
+  index.value = (shown.value?.gallery.length ?? 0) + i
+  // На телефоне галерея выше списка цветов — прокручиваем к ней
+  const box = galleryEl.value?.getBoundingClientRect()
+  if (box && box.top < 0) galleryEl.value?.scrollIntoView({ behavior: 'smooth' })
+}
+const activeColor = computed(() => swatches.value[index.value - (shown.value?.gallery.length ?? 0)]?.code ?? null)
 const photo = computed(() => gallery.value[index.value] ?? null)
 const next = computed(() => gallery.value[(index.value + 1) % gallery.value.length] ?? null)
 
@@ -73,6 +91,7 @@ function onBackdrop(e: MouseEvent) {
 const categoryName = computed(() => {
   const it = shown.value
   if (!it) return ''
+  if (it.type === 'yarn') return 'Filati Mafil, Италия'
   const sec = props.sections.find((s) => s.slug === it.section)
   return sec?.categories.find((c) => c.slug === it.category)?.name ?? sec?.name ?? ''
 })
@@ -116,7 +135,7 @@ async function copyLink() {
       <button class="dialog__close btn-reset" type="button" aria-label="Закрыть" @click="emit('close')">×</button>
 
       <div class="dialog__grid">
-        <div class="gallery" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
+        <div ref="galleryEl" class="gallery" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
           <div class="gallery__frame">
             <img
               v-if="photo"
@@ -125,7 +144,7 @@ async function copyLink() {
               :src="assetUrl(photo.src)"
               :width="photo.w"
               :height="photo.h"
-              :alt="`${shown.title}, фото ${index + 1}`"
+              :alt="photoAlt"
             />
             <!-- Подгружаем следующее фото заранее -->
             <link v-if="next && gallery.length > 1" rel="prefetch" :href="assetUrl(next.src)" as="image" />
@@ -152,6 +171,33 @@ async function copyLink() {
               {{ copied ? 'Ссылка скопирована' : 'Поделиться' }}
             </button>
           </div>
+
+          <section v-if="shown.colors?.length" class="colors" aria-labelledby="colors-title">
+            <h3 id="colors-title" class="colors__title">
+              В наличии <span class="colors__n">{{ colorsLabel(shown.colors.length) }}</span>
+            </h3>
+            <ul class="colors__list list-reset">
+              <li v-for="c in shown.colors" :key="c.code">
+                <button
+                  v-if="c.thumb"
+                  type="button"
+                  class="colors__item btn-reset"
+                  :class="{ colors__item_active: activeColor === c.code }"
+                  :aria-pressed="activeColor === c.code"
+                  @click="showColor(c.code)"
+                >
+                  <img :src="assetUrl(c.thumb.src)" :width="c.thumb.w" :height="c.thumb.h" loading="lazy" decoding="async" alt="" />
+                  <span class="colors__code">{{ c.code }}</span>
+                  <span class="colors__name">{{ c.name }}</span>
+                </button>
+                <div v-else class="colors__item colors__item_empty">
+                  <span class="colors__swatch" aria-hidden="true">нет фото</span>
+                  <span class="colors__code">{{ c.code }}</span>
+                  <span class="colors__name">{{ c.name }}</span>
+                </div>
+              </li>
+            </ul>
+          </section>
 
           <div v-if="paragraphs.length" class="info__text">
             <p v-for="(p, i) in paragraphs" :key="i">{{ p }}</p>
@@ -334,5 +380,54 @@ async function copyLink() {
     margin-top: 16px;
     a { color: var(--color-primary); @include hover { text-decoration: underline; } }
   }
+}
+
+.colors {
+  padding-top: 24px;
+  border-top: 1px solid var(--color-martinique);
+
+  &__title { margin: 0 0 16px; font-weight: 600; font-size: 20px; }
+  &__n { margin-left: 6px; font-weight: 400; font-size: 15px; color: var(--color-muted); }
+
+  &__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 14px 10px;
+    @include mobile { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    text-align: left;
+
+    img, .colors__swatch {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      object-fit: cover;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+      transition: outline-color 0.2s;
+    }
+
+    @include hover { img { outline-color: var(--color-smoky); } }
+    &_active img { outline-color: var(--color-primary); }
+  }
+
+  &__swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--color-storm);
+    background-color: var(--color-martinique);
+  }
+
+  &__code { font-weight: 600; font-size: 14px; }
+  &__name { font-size: 13px; line-height: 1.3; color: var(--color-muted); overflow-wrap: anywhere; }
 }
 </style>

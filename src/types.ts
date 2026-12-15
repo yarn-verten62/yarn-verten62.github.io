@@ -1,10 +1,18 @@
-export type ItemType = 'product' | 'lesson' | 'book' | 'ebook' | 'onlinelesson'
+export type ItemType = 'product' | 'lesson' | 'book' | 'ebook' | 'onlinelesson' | 'yarn'
 export type ItemStatus = 'sale' | 'free' | 'example' | 'soldout'
 
 export interface Picture {
   src: string
   w: number
   h: number
+}
+
+export interface YarnColor {
+  code: string
+  name: string
+  /** Образец цвета: большое фото и превью. null — образца на странице пряжи нет */
+  img: Picture | null
+  thumb: Picture | null
 }
 
 export interface Item {
@@ -25,6 +33,8 @@ export interface Item {
   videos: string[]
   thumb: Picture | null
   gallery: Picture[]
+  /** Пряжа: цвета в наличии */
+  colors?: YarnColor[]
 }
 
 export interface Category {

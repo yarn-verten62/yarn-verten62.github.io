@@ -25,7 +25,7 @@ function decode(buf: ArrayBuffer): string {
   }
 }
 
-function parseCsv(text: string): string[][] {
+export function parseCsv(text: string): string[][] {
   const firstLine = text.slice(0, text.indexOf('\n') >>> 0)
   const d = (firstLine.match(/;/g)?.length ?? 0) >= (firstLine.match(/,/g)?.length ?? 0) ? ';' : ','
   const rows: string[][] = []

@@ -47,7 +47,8 @@ const visible = computed<Item[]>(() => {
   if (q.trim()) {
     const words = norm(q).split(/\s+/).filter(Boolean)
     return items.value.filter((i) => {
-      const hay = norm(`${i.title} ${i.description}`)
+      const colors = i.colors?.map((c) => `${c.code} ${c.name}`).join(' ') ?? ''
+      const hay = norm(`${i.title} ${i.description} ${colors}`)
       return words.every((w) => hay.includes(w))
     })
   }
