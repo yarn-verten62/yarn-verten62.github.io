@@ -45,7 +45,8 @@ function pick(slug: string) {
 
       <p class="footer__copy">
         © Ася Вертен, авторское ирландское кружево.
-        <span v-if="updated">Каталог обновлён {{ updated }}.</span>
+        <!-- Дата уже заканчивается на «г.», своя точка не нужна -->
+        <span v-if="updated">Каталог обновлён {{ updated }}</span>
       </p>
     </div>
   </footer>
