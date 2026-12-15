@@ -192,6 +192,21 @@ def webp(src_file, dst, width, quality):
     return w, h
 
 
+MINI_W = 160      # миниатюра в ленте под фото (2x для ~72px)
+
+
+def add_mini(entry):
+    """Миниатюра для ленты под фото: делается из готовой большой WebP."""
+    src = os.path.join(ROOT, 'public', entry['src'])
+    mini = entry['src'][:-len('.webp')] + '.s.webp'
+    dst = os.path.join(ROOT, 'public', mini)
+    if not os.path.exists(dst):
+        subprocess.run(['cwebp', '-quiet', '-q', '68', '-metadata', 'none', '-resize', str(MINI_W), '0', src, '-o', dst],
+                       check=True)
+    entry['s'] = mini
+    return entry
+
+
 def process_images(items):
     os.makedirs(ORIG, exist_ok=True)
     os.makedirs(OUT_IMG, exist_ok=True)
@@ -229,7 +244,7 @@ def process_images(items):
                 print('  ! фото не конвертировалось', src)
                 continue
             entry = {'src': f'img/{name}.webp', 'w': w, 'h': h}
-            gallery.append(entry)
+            gallery.append(add_mini(entry))
         item['gallery'] = gallery
         item.setdefault('thumb', None)
 
@@ -237,6 +252,7 @@ def process_images(items):
         list(ex.map(conv, items))
 
     used = {os.path.basename(x['src']) for it in items for x in it['gallery'] + ([it['thumb']] if it['thumb'] else [])}
+    used |= {os.path.basename(x['s']) for it in items for x in it['gallery'] if 's' in x}
     for f in os.listdir(OUT_IMG):
         if f not in used:
             os.remove(os.path.join(OUT_IMG, f))

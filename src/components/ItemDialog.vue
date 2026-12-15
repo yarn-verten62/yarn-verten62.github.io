@@ -60,6 +60,19 @@ function showColor(code: string) {
   const box = galleryEl.value?.getBoundingClientRect()
   if (box && box.top < 0) galleryEl.value?.scrollIntoView({ behavior: 'smooth' })
 }
+// Лента миниатюр: только у книг и других товаров. У пряжи её нет —
+// фото мотков 1–3, а цвета показаны отдельной сеткой
+const strip = ref<HTMLElement | null>(null)
+const photos = computed(() => (shown.value?.type === 'yarn' ? [] : (shown.value?.gallery ?? [])))
+watch(index, async () => {
+  await nextTick()
+  const box = strip.value
+  const el = box?.querySelector<HTMLElement>('[aria-current="true"]')
+  if (!box || !el) return
+  // Двигаем только ленту, а не весь диалог
+  box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' })
+})
+
 const activeColor = computed(() => swatches.value[index.value - (shown.value?.gallery.length ?? 0)]?.code ?? null)
 const photo = computed(() => gallery.value[index.value] ?? null)
 const next = computed(() => gallery.value[(index.value + 1) % gallery.value.length] ?? null)
@@ -149,6 +162,19 @@ async function copyLink() {
             <!-- Подгружаем следующее фото заранее -->
             <link v-if="next && gallery.length > 1" rel="prefetch" :href="assetUrl(next.src)" as="image" />
           </div>
+          <ul v-if="photos.length > 1" ref="strip" class="gallery__strip list-reset" aria-label="Все фото">
+            <li v-for="(p, i) in photos" :key="p.src">
+              <button
+                type="button"
+                class="gallery__thumb btn-reset"
+                :aria-current="index === i ? 'true' : undefined"
+                :aria-label="`Фото ${i + 1}`"
+                @click="index = i"
+              >
+                <img :src="assetUrl(p.s ?? p.src)" width="72" height="72" loading="lazy" decoding="async" alt="" />
+              </button>
+            </li>
+          </ul>
           <div v-if="gallery.length > 1" class="gallery__nav">
             <button class="gallery__btn btn-reset" type="button" aria-label="Предыдущее фото" @click="step(-1)">
               <img :src="chevronLeft" alt="" width="12" height="22" />
@@ -269,7 +295,7 @@ async function copyLink() {
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     gap: 40px;
     padding: 40px;
-    @include tablet { grid-template-columns: 1fr; gap: 24px; padding: 0 0 30px; }
+    @include tablet { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 0 0 30px; }
   }
 }
 
@@ -295,6 +321,38 @@ async function copyLink() {
   }
 
   &__img { width: 100%; height: 100%; object-fit: contain; }
+
+  &__strip {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 3px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    @include tablet { padding: 3px 20px; scroll-padding-inline: 20px; }
+  }
+
+  &__thumb {
+    display: block;
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 10px;
+    overflow: hidden;
+    opacity: 0.55;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: opacity 0.2s, outline-color 0.2s;
+
+    img { width: 100%; height: 100%; object-fit: cover; }
+
+    @include hover { opacity: 0.85; }
+    &[aria-current='true'] { opacity: 1; outline-color: var(--color-primary); }
+    &:focus-visible { opacity: 1; outline-color: var(--color-light); }
+
+    @include mobile { width: 60px; height: 60px; }
+  }
 
   &__nav {
     display: flex;

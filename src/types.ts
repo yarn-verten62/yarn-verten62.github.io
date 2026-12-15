@@ -5,6 +5,8 @@ export interface Picture {
   src: string
   w: number
   h: number
+  /** Миниатюра для ленты под фото */
+  s?: string
 }
 
 export interface YarnColor {
