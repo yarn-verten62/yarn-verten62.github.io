@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import chevronLeft from '@/assets/icons/chevron-left.svg'
 import chevronRight from '@/assets/icons/chevron-right.svg'
-import { assetUrl, colorsLabel, formatPrice, hasPrice, TYPE_LABEL } from '@/format'
+import { assetUrl, formatPrice, hasPrice, inStock, TYPE_LABEL } from '@/format'
 import type { Item, Section } from '@/types'
 
 const props = defineProps<{ item: Item | null; sections: Section[] }>()
@@ -73,6 +73,11 @@ watch(index, async () => {
   box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' })
 })
 
+const activeOut = computed(() => {
+  const c = swatches.value[index.value - (shown.value?.gallery.length ?? 0)]
+  return !!c && !c.left
+})
+
 const activeColor = computed(() => swatches.value[index.value - (shown.value?.gallery.length ?? 0)]?.code ?? null)
 const photo = computed(() => gallery.value[index.value] ?? null)
 const next = computed(() => gallery.value[(index.value + 1) % gallery.value.length] ?? null)
@@ -114,7 +119,9 @@ const paragraphs = computed(() => (shown.value?.description ?? '').split(/\n{2,}
 const note = computed(() => {
   switch (shown.value?.status) {
     case 'example': return 'Пример работы мастерской. Похожую модель можно заказать — напишите нам.'
-    case 'soldout': return 'Сейчас распродано. Напишите нам, чтобы узнать о новом тираже.'
+    case 'soldout': return shown.value.type === 'yarn'
+      ? 'Сейчас все цвета закончились. Напишите нам, чтобы узнать о поступлении.'
+      : 'Сейчас распродано. Напишите нам, чтобы узнать о новом тираже.'
     case 'free': return 'Бесплатно.'
     default: return null
   }
@@ -150,6 +157,7 @@ async function copyLink() {
       <div class="dialog__grid">
         <div ref="galleryEl" class="gallery" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
           <div class="gallery__frame">
+            <span v-if="activeOut" class="gallery__badge">Нет в наличии</span>
             <img
               v-if="photo"
               :key="photo.src"
@@ -200,27 +208,29 @@ async function copyLink() {
 
           <section v-if="shown.colors?.length" class="colors" aria-labelledby="colors-title">
             <h3 id="colors-title" class="colors__title">
-              В наличии <span class="colors__n">{{ colorsLabel(shown.colors.length) }}</span>
+              Цвета <span class="colors__n">в наличии {{ inStock(shown) }} из {{ shown.colors.length }}</span>
             </h3>
             <ul class="colors__list list-reset">
               <li v-for="c in shown.colors" :key="c.code">
-                <button
-                  v-if="c.thumb"
-                  type="button"
-                  class="colors__item btn-reset"
-                  :class="{ colors__item_active: activeColor === c.code }"
-                  :aria-pressed="activeColor === c.code"
-                  @click="showColor(c.code)"
+                <component
+                  :is="c.thumb ? 'button' : 'div'"
+                  :type="c.thumb ? 'button' : undefined"
+                  class="colors__item"
+                  :class="{ 'btn-reset': c.thumb, colors__item_active: activeColor === c.code, colors__item_out: !c.left }"
+                  :aria-pressed="c.thumb ? activeColor === c.code : undefined"
+                  @click="c.thumb && showColor(c.code)"
                 >
-                  <img :src="assetUrl(c.thumb.src)" :width="c.thumb.w" :height="c.thumb.h" loading="lazy" decoding="async" alt="" />
-                  <span class="colors__code">{{ c.code }}</span>
+                  <span class="colors__pic">
+                    <img v-if="c.thumb" :src="assetUrl(c.thumb.src)" :width="c.thumb.w" :height="c.thumb.h" loading="lazy" decoding="async" alt="" />
+                    <span v-else class="colors__swatch" aria-hidden="true">нет фото</span>
+                    <span v-if="!c.left" class="colors__out">нет в наличии</span>
+                  </span>
+                  <span class="colors__row">
+                    <span class="colors__code">{{ c.code }}</span>
+                    <span v-if="c.left" class="colors__left">{{ c.left }} шт.</span>
+                  </span>
                   <span class="colors__name">{{ c.name }}</span>
-                </button>
-                <div v-else class="colors__item colors__item_empty">
-                  <span class="colors__swatch" aria-hidden="true">нет фото</span>
-                  <span class="colors__code">{{ c.code }}</span>
-                  <span class="colors__name">{{ c.name }}</span>
-                </div>
+                </component>
               </li>
             </ul>
           </section>
@@ -310,6 +320,7 @@ async function copyLink() {
   @include tablet { position: static; }
 
   &__frame {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -352,6 +363,18 @@ async function copyLink() {
     &:focus-visible { opacity: 1; outline-color: var(--color-light); }
 
     @include mobile { width: 60px; height: 60px; }
+  }
+
+  &__badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 1;
+    padding: 5px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    background-color: var(--color-storm);
+    border-radius: 4px;
   }
 
   &__nav {
@@ -460,21 +483,47 @@ async function copyLink() {
     width: 100%;
     text-align: left;
 
-    img, .colors__swatch {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1;
-      object-fit: cover;
-      margin-bottom: 6px;
-      border-radius: 10px;
-      outline: 2px solid transparent;
-      outline-offset: 2px;
-      transition: outline-color 0.2s;
-    }
-
-    @include hover { img { outline-color: var(--color-smoky); } }
-    &_active img { outline-color: var(--color-primary); }
+    @include hover { .colors__pic { outline-color: var(--color-smoky); } }
+    &_active .colors__pic { outline-color: var(--color-primary); }
+    &:focus-visible { outline: none; .colors__pic { outline-color: var(--color-light); } }
   }
+
+  &__pic {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    overflow: hidden;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color 0.2s;
+
+    img, .colors__swatch { width: 100%; height: 100%; object-fit: cover; }
+  }
+
+  // Закончившийся цвет: серая пелена и подпись, но фото можно открыть
+  &__out {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    color: #fff;
+    background-color: rgba(47, 42, 66, 0.72);
+  }
+
+  &__item_out &__code,
+  &__item_out &__name { color: var(--color-storm); }
+
+  &__row { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  &__left { font-size: 13px; color: var(--color-muted); white-space: nowrap; }
 
   &__swatch {
     display: flex;

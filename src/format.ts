@@ -47,6 +47,11 @@ export function colorsLabel(n: number): string {
   return `${n} ${word}`
 }
 
+/** Цвета пряжи в наличии */
+export function inStock(item: Item): number {
+  return item.colors?.filter((c) => (c.left ?? 0) > 0).length ?? 0
+}
+
 export function assetUrl(src: string): string {
   return `${import.meta.env.BASE_URL}${src}`
 }

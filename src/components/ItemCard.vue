@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { assetUrl, colorsLabel, formatPrice, hasPrice, TYPE_LABEL } from '@/format'
+import { assetUrl, colorsLabel, formatPrice, hasPrice, inStock, TYPE_LABEL } from '@/format'
 import type { Item } from '@/types'
 
 const props = defineProps<{ item: Item; eager?: boolean }>()
@@ -33,7 +33,7 @@ const badge = computed(() => {
     </div>
     <h3 class="card__title">{{ item.title }}</h3>
     <div class="card__footer">
-      <span class="card__desc">{{ item.colors ? `${TYPE_LABEL.yarn} · ${colorsLabel(item.colors.length)}` : TYPE_LABEL[item.type] }}</span>
+      <span class="card__desc">{{ item.colors ? `${TYPE_LABEL.yarn} · в наличии ${colorsLabel(inStock(item))}` : TYPE_LABEL[item.type] }}</span>
       <span v-if="hasPrice(item)" class="card__price">{{ formatPrice(item) }}</span>
     </div>
   </a>

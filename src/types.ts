@@ -15,6 +15,8 @@ export interface YarnColor {
   /** Образец цвета: большое фото и превью. null — образца на странице пряжи нет */
   img: Picture | null
   thumb: Picture | null
+  /** Остаток из таблицы, 0 — нет в наличии */
+  left?: number
 }
 
 export interface Item {

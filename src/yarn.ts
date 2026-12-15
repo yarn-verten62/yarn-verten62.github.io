@@ -60,7 +60,7 @@ async function loadStock(base: string, sheetId: string): Promise<StockRow[]> {
   }
 }
 
-/** Пряжа, у которой есть хотя бы один цвет в наличии. В карточке — только эти цвета. */
+/** Пряжа из таблицы: все её цвета с остатком, включая закончившиеся. */
 export async function loadYarn(base: string): Promise<Item[]> {
   const r = await fetch(`${base}yarn.json`)
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
@@ -75,11 +75,13 @@ export async function loadYarn(base: string): Promise<Item[]> {
     const seen = new Set<string>()
     const colors: YarnColor[] = []
     for (const s of rows) {
-      if (s.left <= 0 || seen.has(s.code)) continue
+      if (seen.has(s.code)) continue
       seen.add(s.code)
-      colors.push(
-        y.colors.find((c) => c.code === s.code) ?? { code: s.code, name: names.get(s.code) ?? '', img: null, thumb: null },
-      )
+      const known = y.colors.find((c) => c.code === s.code)
+      colors.push({
+        ...(known ?? { code: s.code, name: names.get(s.code) ?? '', img: null, thumb: null }),
+        left: Math.max(0, s.left),
+      })
     }
     if (!colors.length) return []
     const price = rows.find((s) => s.price)?.price ?? null
@@ -91,7 +93,7 @@ export async function loadYarn(base: string): Promise<Item[]> {
       title: y.title,
       price: null,
       priceNote: price,
-      status: 'sale',
+      status: colors.some((c) => (c.left ?? 0) > 0) ? 'sale' : 'soldout',
       date: null,
       url: y.source,
       description: '',
