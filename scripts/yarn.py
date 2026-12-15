@@ -38,6 +38,9 @@ SITE = 'https://www.filatimafil.it/prodotto/'
 PAGES = os.path.join(CACHE, 'mafil')
 ORIG = os.path.join(CACHE, 'mafil-img')
 OUT_IMG = os.path.join(ROOT, 'public', 'yarn')
+# Свои фото цветов: <страница пряжи>-<номер цвета>.jpg, например egypto-16-oro-190.jpg.
+# Заменяют образец с сайта Mafil или добавляют цвет, которого там нет.
+OWN = os.path.join(ROOT, 'scripts', 'yarn-photos')
 OUT_JSON = os.path.join(ROOT, 'public', 'yarn.json')
 OUT_CSV = os.path.join(ROOT, 'public', 'stock.csv')
 REFRESH = '--refresh' in sys.argv
@@ -84,6 +87,8 @@ def parse(slug):
 
 
 def download(url):
+    if os.path.isfile(url):  # своё фото из scripts/yarn-photos
+        return url
     fn = os.path.join(ORIG, os.path.basename(url))
     if not os.path.exists(fn) or os.path.getsize(fn) == 0:
         data = fetch(url, binary=True)
@@ -97,6 +102,11 @@ def convert(url, prefix, width, thumb_w):
     try:
         orig = download(url)
         name = prefix + '-' + re.sub(r'[^a-zA-Z0-9]+', '_', os.path.basename(url).rsplit('.', 1)[0]).lower()
+        # Своё фото заменили новым — пересобираем WebP
+        for out in (f'{name}.webp', f'{name}.t.webp'):
+            out = os.path.join(OUT_IMG, out)
+            if os.path.exists(out) and os.path.getmtime(orig) > os.path.getmtime(out):
+                os.remove(out)
         w, h = webp(orig, os.path.join(OUT_IMG, f'{name}.webp'), width, 76)
         tw, th = webp(orig, os.path.join(OUT_IMG, f'{name}.t.webp'), thumb_w, 72)
     except (RuntimeError, subprocess.CalledProcessError) as e:
@@ -121,6 +131,12 @@ def main():
     yarns = []
     for title, slug, series in YARNS:
         photos, colors = parse(slug)
+        for f in sorted(os.listdir(OWN)) if os.path.isdir(OWN) else []:
+            m = re.fullmatch(re.escape(slug) + r'-(\d+)\.(?:jpe?g|png|webp)', f, re.I)
+            if m:
+                code = m.group(1)
+                colors[code] = {'name': colors.get(code, {}).get('name', ''), 'url': os.path.join(OWN, f)}
+                print(f'  {title}: своё фото цвета {code}')
         jobs = [(u, PHOTO_W, PHOTO_THUMB_W) for u in photos] + [(c['url'], SWATCH_W, SWATCH_THUMB_W) for c in colors.values()]
         with ThreadPoolExecutor(6) as ex:
             done = list(ex.map(lambda j: convert(j[0], slug, j[1], j[2]), jobs))
