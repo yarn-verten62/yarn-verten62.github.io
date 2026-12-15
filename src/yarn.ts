@@ -9,6 +9,8 @@ interface YarnData {
   yarns: {
     id: string
     title: string
+    /** Серия: у пряжи одной серии образцы цветов взаимозаменяемы */
+    series: string
     source: string
     thumb: Picture | null
     gallery: Picture[]
@@ -67,8 +69,16 @@ export async function loadYarn(base: string): Promise<Item[]> {
   const data = (await r.json()) as YarnData
   const stock = await loadStock(base, data.sheetId)
 
-  // Название цвета по номеру — для цветов, у которых нет образца на странице пряжи
-  const names = new Map(data.yarns.flatMap((y) => y.colors.map((c) => [c.code, c.name] as const)))
+  // Нет образца у своей пряжи: берём у той же серии, затем у любой другой
+  const borrow = (own: YarnData['yarns'][number], code: string) => {
+    const others = data.yarns.filter((y) => y !== own)
+    const order = [...others.filter((y) => y.series === own.series), ...others.filter((y) => y.series !== own.series)]
+    for (const y of order) {
+      const c = y.colors.find((x) => x.code === code && x.img)
+      if (c) return c
+    }
+    return null
+  }
 
   return data.yarns.flatMap<Item>((y) => {
     const rows = stock.filter((s) => s.yarn === norm(y.title))
@@ -77,9 +87,13 @@ export async function loadYarn(base: string): Promise<Item[]> {
     for (const s of rows) {
       if (seen.has(s.code)) continue
       seen.add(s.code)
-      const known = y.colors.find((c) => c.code === s.code)
+      const own = y.colors.find((c) => c.code === s.code && c.img)
+      const pic = own ?? borrow(y, s.code)
       colors.push({
-        ...(known ?? { code: s.code, name: names.get(s.code) ?? '', img: null, thumb: null }),
+        code: s.code,
+        name: own?.name || pic?.name || y.colors.find((c) => c.code === s.code)?.name || '',
+        img: pic?.img ?? null,
+        thumb: pic?.thumb ?? null,
         left: Math.max(0, s.left),
       })
     }

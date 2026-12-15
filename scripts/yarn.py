@@ -23,13 +23,15 @@ from sync import CACHE, ROOT, fetch, webp  # noqa: E402
 # Google-таблица остатков (доступ по ссылке «Читатель»)
 SHEET_ID = '1BJLeFiIR3UnKTxudMe5wMRLbJUR46K_HADouYq8xwKE'
 
-# Название в таблице → страница пряжи на filatimafil.it
+# Название в таблице → страница пряжи на filatimafil.it → серия.
+# Номера цветов у Mafil общие: если у пряжи нет образца цвета, сайт берёт его
+# у пряжи той же серии, а если и там нет — у другой серии.
 YARNS = [
-    ('Egypto 16 Oro', 'egypto-16-oro'),
-    ('Egypto 25 Oro', 'egypto-25-oro'),
-    ('Cable 8', 'cablerino-8'),
-    ('Cable 5', 'cablerino-5'),
-    ('Cable 3', 'cable-3'),
+    ('Egypto 16 Oro', 'egypto-16-oro', 'egypto'),
+    ('Egypto 25 Oro', 'egypto-25-oro', 'egypto'),
+    ('Cable 8', 'cablerino-8', 'cablerino'),
+    ('Cable 5', 'cablerino-5', 'cablerino'),
+    ('Cable 3', 'cable-3', 'cablerino'),
 ]
 
 SITE = 'https://www.filatimafil.it/prodotto/'
@@ -117,7 +119,7 @@ def main():
             in_sheet.setdefault(cells[0].strip(), set()).add(cells[1].strip())
 
     yarns = []
-    for title, slug in YARNS:
+    for title, slug, series in YARNS:
         photos, colors = parse(slug)
         jobs = [(u, PHOTO_W, PHOTO_THUMB_W) for u in photos] + [(c['url'], SWATCH_W, SWATCH_THUMB_W) for c in colors.values()]
         with ThreadPoolExecutor(6) as ex:
@@ -129,11 +131,16 @@ def main():
         for (code, c), pic in zip(colors.items(), swatches):
             out_colors.append({'code': code, 'name': c['name'],
                                'img': pic[0] if pic else None, 'thumb': pic[1] if pic else None})
-        missing = sorted(in_sheet.get(title, set()) - set(colors), key=lambda x: int(x) if x.isdigit() else 0)
-        print(f'{title}: фото {len(gallery)}, цветов на странице {len(out_colors)}'
-              + (f', нет образца у цветов из таблицы: {", ".join(missing)}' if missing else ''))
-        yarns.append({'id': f'yarn/{slug}', 'title': title, 'source': SITE + slug + '/',
+        print(f'{title}: фото {len(gallery)}, цветов на странице {len(out_colors)}')
+        yarns.append({'id': f'yarn/{slug}', 'title': title, 'series': series, 'source': SITE + slug + '/',
                       'thumb': thumb, 'gallery': gallery, 'colors': out_colors})
+
+    # Цвета из таблицы, которых нет ни на одной странице: у них останется «нет фото»
+    everywhere = {c['code'] for y in yarns for c in y['colors'] if c['img']}
+    for title, _, _ in YARNS:
+        nowhere = sorted(in_sheet.get(title, set()) - everywhere, key=lambda x: int(x) if x.isdigit() else 0)
+        if nowhere:
+            print(f'  {title}: нет образца ни у одной пряжи: {", ".join(nowhere)}')
 
     # У части образцов в подписи только номер: название берём у того же номера другой пряжи
     names = {c['code']: c['name'] for y in yarns for c in y['colors'] if c['name']}
