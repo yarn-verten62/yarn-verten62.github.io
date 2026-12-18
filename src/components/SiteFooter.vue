@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import logo from '@/assets/logo.svg'
-import vk from '@/assets/icons/vk.svg?raw'
-import ok from '@/assets/icons/ok.svg?raw'
-import { SOCIALS, isSectionShown } from '@/config'
+import { BRAND, SOCIALS, isSectionShown } from '@/config'
+import { CONTACT_ICONS } from '@/icons'
 import type { Section } from '@/types'
 
 const props = defineProps<{ sections: Section[]; updatedAt: string | null }>()
 const emit = defineEmits<{ select: [slug: string] }>()
-
-const icons: Record<string, string> = { vk, ok }
 
 const updated = computed(() =>
   props.updatedAt
@@ -27,10 +23,10 @@ function pick(slug: string) {
   <footer class="footer">
     <div class="container">
       <div class="footer__top">
-        <img class="footer__logo" :src="logo" alt="Ася Вертен" width="180" height="60" />
+        <p class="footer__logo brand">{{ BRAND }}</p>
         <ul class="social list-reset">
-          <li v-for="s in SOCIALS" :key="s.id">
-            <a :href="s.url" class="social__link" target="_blank" rel="noopener" :aria-label="s.label" v-html="icons[s.id]" />
+          <li v-for="s in SOCIALS" :key="s.url">
+            <a :href="s.url" class="social__link" target="_blank" rel="noopener" :aria-label="s.label" v-html="CONTACT_ICONS[s.icon]" />
           </li>
         </ul>
       </div>
@@ -44,7 +40,7 @@ function pick(slug: string) {
       </nav>
 
       <p class="footer__copy">
-        © Ася Вертен, авторское ирландское кружево.
+        © {{ BRAND }}: пряжа и книги Аси Вертен.
         <!-- Дата уже заканчивается на «г.», своя точка не нужна -->
         <span v-if="updated">Каталог обновлён {{ updated }}</span>
       </p>
@@ -68,7 +64,7 @@ function pick(slug: string) {
     @include mobile { flex-direction: column; }
   }
 
-  &__logo { width: 180px; height: 60px; object-fit: contain; }
+  &__logo { margin: 0; font-size: 44px; @include mobile { font-size: 34px; } }
 
   &__copy {
     margin: 0;

@@ -5,6 +5,8 @@
 @font-face { font-family: 'Raleway'; src: url('../assets/fonts/RalewayBold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
 @font-face { font-family: 'Raleway'; src: url('../assets/fonts/Raleway-ExtraLight.woff2') format('woff2'); font-weight: 200; font-display: swap; }
 @font-face { font-family: 'Lenora'; src: url('../assets/fonts/Lenora-Medium-Web.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+// Надпись-логотип: в файле только буквы названия (Google Fonts, OFL)
+@font-face { font-family: 'Great Vibes'; src: url('../assets/fonts/GreatVibes-brand.woff2') format('woff2'); font-weight: 400; font-display: block; }
 
 :root {
   --color-bastille: #1b1923;
@@ -39,6 +41,15 @@ button, input { font: inherit; color: inherit; }
 ::selection { background-color: var(--color-primary); color: var(--color-light); }
 
 :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+
+// Название магазина рукописным шрифтом, как подпись Asia Verten в макетах
+.brand {
+  font-family: 'Great Vibes', 'Lenora', serif;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-light);
+}
 
 .site-container { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .is-hidden { display: none !important; }

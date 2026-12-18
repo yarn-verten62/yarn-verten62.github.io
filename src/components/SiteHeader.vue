@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import logo from '@/assets/logo.svg'
-import { isSectionShown } from '@/config'
+import { BRAND, isSectionShown } from '@/config'
 import type { Section } from '@/types'
 
 defineProps<{ sections: Section[]; active: string | null }>()
@@ -20,9 +19,7 @@ function pick(slug: string | null) {
   <header class="header">
     <a class="header__skip" href="#main">Перейти к каталогу</a>
     <div class="container header__container">
-      <a href="#/" class="header__logo" aria-label="Каталог Аси Вертен, на главную" @click.prevent="pick(null)">
-        <img :src="logo" alt="" width="158" height="52" />
-      </a>
+      <a href="#/" class="header__logo brand" :aria-label="`${BRAND}, на главную`" @click.prevent="pick(null)">{{ BRAND }}</a>
 
       <nav id="header-nav" class="nav" :class="{ nav_active: menuOpen }" aria-label="Разделы каталога">
         <ul class="nav__list list-reset">
@@ -59,6 +56,8 @@ function pick(slug: string | null) {
   z-index: 20;
   background-color: var(--color-bastille);
   padding: 20px 0;
+  // Спрятанное за правым краем мобильное меню не должно давать прокрутку вбок
+  overflow-x: clip;
 
   @include tablet { padding: 10px 0; }
 
@@ -67,10 +66,12 @@ function pick(slug: string | null) {
   &__logo {
     flex-shrink: 0;
     display: block;
-    width: 158px;
-    height: 52px;
-    img { width: 100%; height: 100%; object-fit: contain; }
-    @include tablet { width: 115px; height: 36px; margin-right: auto; }
+    padding: 6px 0 10px;
+    font-size: 40px;
+    transition: color 0.3s ease-in-out;
+    @include hover { color: var(--color-primary); }
+    @include tablet { margin-right: auto; font-size: 32px; }
+    @include mobile { font-size: 27px; }
   }
 
   &__skip {

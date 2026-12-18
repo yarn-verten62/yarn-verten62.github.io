@@ -5,10 +5,12 @@ import SiteFooter from './components/SiteFooter.vue'
 import CatalogFilters from './components/CatalogFilters.vue'
 import ItemGrid from './components/ItemGrid.vue'
 import ItemDialog from './components/ItemDialog.vue'
+import ContactsSection from './components/ContactsSection.vue'
+import cover from './assets/brand/cover.webp'
 import { useCatalog } from './composables/useCatalog'
 import { useHashRoute } from './composables/useHashRoute'
 import type { Item } from './types'
-import { HIDDEN_ITEMS, VISIBLE_SECTIONS, isSectionShown } from './config'
+import { BRAND, HIDDEN_ITEMS, VISIBLE_SECTIONS, isSectionShown } from './config'
 
 const { catalog, error } = useCatalog()
 const { route, go } = useHashRoute()
@@ -106,10 +108,14 @@ function close() {
 }
 watch(() => route.value.item, (id) => { if (!id) openedHere = false })
 
+function toContacts() {
+  document.getElementById('contacts')?.scrollIntoView()
+}
+
 const title = computed(() => {
-  const base = 'Каталог · Ася Вертен — ирландское кружево'
-  if (openItem.value) return `${openItem.value.title} · Ася Вертен`
-  return heading.value === 'Весь каталог' ? base : `${heading.value} · Ася Вертен`
+  const base = `Каталог · ${BRAND}`
+  if (openItem.value) return `${openItem.value.title} · ${BRAND}`
+  return heading.value === 'Весь каталог' ? base : `${heading.value} · ${BRAND}`
 })
 watch(title, (t) => { document.title = t }, { immediate: true })
 </script>
@@ -120,11 +126,16 @@ watch(title, (t) => { document.title = t }, { immediate: true })
 
     <main id="main" class="catalog">
       <section class="catalog__intro container" aria-labelledby="intro-title">
-        <h1 id="intro-title" class="section-title section-title_minus">Каталог</h1>
-        <p class="section-text catalog__lead">
-          Всё, что сейчас есть у&nbsp;Аси Вертен, на&nbsp;одной странице.
-          Чтобы заказать, напишите нам в&nbsp;сообщениях.
-        </p>
+        <div class="catalog__intro-text">
+          <h1 id="intro-title" class="section-title section-title_minus">Каталог</h1>
+          <p class="section-text catalog__lead">
+            Пряжа и книги Аси Вертен, которые сейчас есть в&nbsp;магазине.
+            Чтобы заказать,
+            <button class="btn-reset catalog__link" type="button" @click="toContacts">напишите нам</button>
+            в&nbsp;любой удобный мессенджер.
+          </p>
+        </div>
+        <img class="catalog__cover" :src="cover" :alt="`${BRAND}: клубки и катушки пряжи, крючки и ирландское кружево`" width="960" height="859" />
       </section>
 
       <CatalogFilters
@@ -171,6 +182,8 @@ watch(title, (t) => { document.title = t }, { immediate: true })
       </div>
     </main>
 
+    <ContactsSection />
+
     <SiteFooter :sections="sections" :updated-at="catalog?.updatedAt ?? null" @select="setSection" />
 
     <ItemDialog :item="openItem" :sections="sections" @close="close" />
@@ -182,11 +195,25 @@ watch(title, (t) => { document.title = t }, { immediate: true })
   flex: 1;
 
   &__intro {
-    padding-top: 70px;
+    padding-top: 60px;
     padding-bottom: 40px;
     display: grid;
-    gap: 24px;
-    @include mobile { padding-top: 32px; padding-bottom: 24px; gap: 16px; }
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    align-items: center;
+    gap: 40px;
+    @include tablet { grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 30px; }
+    @include mobile { grid-template-columns: minmax(0, 1fr); padding-top: 28px; padding-bottom: 24px; gap: 20px; }
+  }
+
+  &__intro-text { display: grid; gap: 24px; @include mobile { gap: 16px; } }
+
+  // Логотип магазина — фото на белом, поэтому показываем его белой карточкой
+  &__cover {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+    background-color: #fff;
+    @include mobile { order: -1; max-width: 420px; border-radius: 16px; }
   }
 
   &__lead { max-width: 720px; }
